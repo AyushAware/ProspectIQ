@@ -28,6 +28,7 @@ dependencies = [
     "sentence-transformers>=6.3.0",
     "streamlit>=1.67.0",
     "tenacity>=9.2.1",
+    "torch>=2.15.0",
     "uvicorn[standard]>=0.55.0",
 ]
 
@@ -67,3 +68,12 @@ filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
 
 [tool.coverage.run]
 source = ["src/prospectiq", "eval"]
+
+# CPU-only PyTorch on Linux (CI, Docker, HF Spaces); macOS wheels from PyPI are already CPU.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
