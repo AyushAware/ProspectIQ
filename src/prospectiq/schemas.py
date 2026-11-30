@@ -74,8 +74,9 @@ class FinancialStatements(BaseModel):
 
 class RedFlagInputs(BaseModel):
     promoter_shares_pledged_pct: float | None = None  # % of promoter holding
-    related_party_txn: Value = Value()  # latest full year, in original_unit
-    contingent_liabilities: Value = Value()  # latest full year, in original_unit
+    unit: Unit | None = None  # unit of the two amounts below, as printed
+    related_party_txn: Value = Value()  # latest full year
+    contingent_liabilities: Value = Value()  # latest full year
     auditor_qualifications: list[str] = []  # qualifications or emphasis of matter
     citations: list[Citation] = []
 
@@ -118,6 +119,7 @@ class GraphState(BaseModel):
     claims: Annotated[list[Claim], upsert_by_id] = []
     red_flags: list[Claim] = []
     conflicts: list[str] = []
+    value_checks: dict[str, str] = {}  # "FY2025.revenue_from_operations" -> supported/unsupported
     retry_count: Annotated[dict[str, int], merge_dicts] = {}
     section_reviews: dict[str, Literal["approved", "edited", "rejected"]] = {}
     section_feedback: dict[str, str] = {}
