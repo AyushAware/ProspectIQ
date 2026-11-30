@@ -136,8 +136,11 @@ class Renderer:
 
     def table(self, title: str, rows: list[tuple[str, str | None]]) -> KeepTogether:
         c = self.c
-        header = ["Particulars", *[p.label for p in c.periods]]
-        data = [header]
+        head_style = ParagraphStyle(
+            "th", parent=self.small, fontName="Helvetica-Bold", fontSize=7.5, leading=9
+        )
+        header = [Paragraph(x, head_style) for x in ["Particulars", *[p.label for p in c.periods]]]
+        data: list[list] = [header]
         for label, field in rows:
             line = [label]
             for period in c.periods:
@@ -156,7 +159,6 @@ class Renderer:
             TableStyle(
                 [
                     ("FONTSIZE", (0, 0), (-1, -1), 7.5),
-                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
                     ("GRID", (0, 0), (-1, -1), 0.4, colors.grey),
                     ("ALIGN", (1, 1), (-1, -1), "RIGHT"),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
