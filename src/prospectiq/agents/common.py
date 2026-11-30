@@ -25,6 +25,14 @@ class AgentContext:
     retriever: Retriever
     llm: LLMClient
     settings: Settings
+    _vocab: set[str] | None = None
+
+    @property
+    def vocabulary(self) -> set[str]:
+        """Stems of every word in the document (cached)."""
+        if self._vocab is None:
+            self._vocab = stems(" ".join(c.text for c in self.chunks))
+        return self._vocab
 
     @classmethod
     def build(cls, doc, chunks, retriever=None, llm=None, settings=None) -> AgentContext:
@@ -81,36 +89,19 @@ def citation_for(doc: ParsedDoc, quote: str, fallback_page: int) -> Citation:
 
 _LEADING_HEADING = re.compile(r"^(?:[\divx]{1,4}\s+)?(?:[A-Z][A-Z'&\-]+\s+){1,12}(?=[A-Z][a-z])")
 _QUESTION_WORDS = frozenset(
-    [
-        "how",
-        "does",
-        "do",
-        "did",
-        "what",
-        "which",
-        "who",
-        "whom",
-        "when",
-        "where",
-        "why",
-        "there",
-        "any",
-        "each",
-        "much",
-        "many",
-        "share",
-        "company",
-        "s",
-    ]
+    "how does do did what which who whom when where why there any each much many share "
+    "company s value came come percentage percent size name amount number figure".split()
 )
 
 
 def sentences(text: str) -> list[str]:
+    """Sentences within each line/block; a block boundary always ends a sentence."""
     out = []
-    for sent in _SENTENCE.split(norm(text)):
-        sent = _LEADING_HEADING.sub("", sent.strip())  # drop a section heading run-in
-        if len(sent) > 20:
-            out.append(sent)
+    for line in text.split("\n"):
+        for sent in _SENTENCE.split(norm(line)):
+            sent = _LEADING_HEADING.sub("", sent.strip())  # drop a section heading run-in
+            if len(sent) > 20:
+                out.append(sent)
     return out
 
 

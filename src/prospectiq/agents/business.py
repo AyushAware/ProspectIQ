@@ -12,6 +12,7 @@ from prospectiq.agents.common import (
     best_sentence,
     citation_for,
     format_context,
+    stems,
 )
 from prospectiq.ingest.sections import SECTIONS
 from prospectiq.llm import Prompt
@@ -71,6 +72,8 @@ def split_question(question: str) -> tuple[str, str | None]:
 
 def answer_offline(ctx: AgentContext, question: str, k: int = 5) -> QAAnswer:
     text, section = split_question(question)
+    if stems(text) - ctx.vocabulary:
+        return QAAnswer(answer=NOT_DISCLOSED)  # a key term never appears in the document
     hits = ctx.retriever.search(text, ctx.doc.doc_id, k=k, section=section)
     if not hits and section:
         hits = ctx.retriever.search(text, ctx.doc.doc_id, k=k)

@@ -47,10 +47,14 @@ def chunk_document(doc: ParsedDoc, chunk_tokens: int = 400, overlap: float = 0.1
     chunks: list[Chunk] = []
 
     # Prose: words tagged with their page, grouped into runs of one section.
+    # Each word carries its page; the last word of a block keeps a newline so sentence
+    # splitting never joins a heading or caption to the text after it.
     runs: list[tuple[str, list[tuple[str, int]]]] = []
     for block in doc.blocks:
         section = doc.section_of(block.page)
         words = [(w, block.page) for w in block.text.split()]
+        if words:
+            words[-1] = (words[-1][0] + "\n", block.page)
         if runs and runs[-1][0] == section:
             runs[-1][1].extend(words)
         else:
@@ -66,7 +70,7 @@ def chunk_document(doc: ParsedDoc, chunk_tokens: int = 400, overlap: float = 0.1
                 end += 1
             end = max(end, start + 1)
             window = words[start:end]
-            text = " ".join(w for w, _ in window)
+            text = " ".join(w for w, _ in window).replace("\n ", "\n").strip()
             p0, p1 = window[0][1], window[-1][1]
             chunks.append(
                 Chunk(
