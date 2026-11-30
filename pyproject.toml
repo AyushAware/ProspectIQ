@@ -51,8 +51,12 @@ src = ["src", "tests", "eval"]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # allow the rupee sign and other unicode in strings
 
+[tool.ruff.lint.isort]
+known-first-party = ["prospectiq", "eval"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-q"
 markers = ["slow: needs model downloads or a running service"]
 filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
