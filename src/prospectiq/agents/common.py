@@ -79,7 +79,7 @@ def citation_for(doc: ParsedDoc, quote: str, fallback_page: int) -> Citation:
     )
 
 
-_LEADING_HEADING = re.compile(r"^(?:[A-Z][A-Z'&\-]+\s+){1,12}(?=[A-Z][a-z])")
+_LEADING_HEADING = re.compile(r"^(?:[\divx]{1,4}\s+)?(?:[A-Z][A-Z'&\-]+\s+){1,12}(?=[A-Z][a-z])")
 _QUESTION_WORDS = frozenset(
     [
         "how",
