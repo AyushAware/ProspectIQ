@@ -79,21 +79,63 @@ def citation_for(doc: ParsedDoc, quote: str, fallback_page: int) -> Citation:
     )
 
 
+_LEADING_HEADING = re.compile(r"^(?:[A-Z][A-Z'&\-]+\s+){1,12}(?=[A-Z][a-z])")
+_QUESTION_WORDS = frozenset(
+    [
+        "how",
+        "does",
+        "do",
+        "did",
+        "what",
+        "which",
+        "who",
+        "whom",
+        "when",
+        "where",
+        "why",
+        "there",
+        "any",
+        "each",
+        "much",
+        "many",
+        "share",
+        "company",
+        "s",
+    ]
+)
+
+
 def sentences(text: str) -> list[str]:
-    return [s.strip() for s in _SENTENCE.split(norm(text)) if len(s.strip()) > 20]
+    out = []
+    for sent in _SENTENCE.split(norm(text)):
+        sent = _LEADING_HEADING.sub("", sent.strip())  # drop a section heading run-in
+        if len(sent) > 20:
+            out.append(sent)
+    return out
+
+
+_QUANTITY = re.compile(r"how (many|much)|what (share|percentage|size|value|amount)|\bsize\b", re.I)
+
+
+def stems(text: str) -> set[str]:
+    """Crude stems so "utilised" matches "utilise" and "employees" matches "employee"."""
+    return {w[:6] for w in tokenize(text) if w not in _QUESTION_WORDS}
 
 
 def best_sentence(question: str, chunks: list[Chunk]) -> tuple[str, Chunk, float] | None:
     """Sentence with the highest share of the question's content words."""
-    q = set(tokenize(question)) - {"company", "s", "much", "many", "share"}
+    q = stems(question)
     if not q:
         return None
+    wants_number = bool(_QUANTITY.search(question))
     best = None
     for rank, chunk in enumerate(chunks):
         for sent in sentences(chunk.text):
-            words = set(tokenize(sent))
+            words = stems(sent)
             overlap = len(q & words) / len(q)
-            score = overlap + (0.05 if numbers_in(sent) else 0) - 0.01 * rank
+            bonus = 0.05 if wants_number and numbers_in(sent) else 0.0
+            density = len(q & words) / max(len(words), 1)  # favour focused sentences
+            score = overlap + bonus + 0.1 * density - 0.002 * rank
             if best is None or score > best[2]:
                 best = (sent, chunk, score)
     return best
