@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      LLM_PROVIDER: offline # CI never calls an LLM API
+      EMBEDDING_BACKEND: hashing # no model downloads
+      RERANKER_BACKEND: none
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.9"
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --frozen
+
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Unit and integration tests
+        run: uv run pytest --cov --cov-report=term-missing:skip-covered
+
+      - name: Retrieval regression (20 questions, no LLM)
+        run: uv run python -m eval.run_eval --suite retrieval --ci --fail-under recall_at_5=0.80
+
+      - name: Extraction and verifier regression (held-out split)
+        run: >
+          uv run python -m eval.run_eval --suite extraction --ci --split test --limit 200
+          --fail-under extraction_precision=0.95 --fail-under extraction_recall=0.90
+          && uv run python -m eval.run_eval --suite verifier --ci --split test --limit 100
+          --fail-under verifier_agreement=0.90

@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ProspectIQ
+data/raw/
+data/synthetic/
+data/processed/
+.cache/
+checkpoints/
+reports/
+mlruns/
